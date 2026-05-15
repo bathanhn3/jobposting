@@ -1,0 +1,460 @@
+Jobposting Project Context
+Updated: 2026-05-15
+
+1. Current status
+
+- Project is working locally and on Vercel.
+- GitHub repository is connected and pushed.
+- Vercel production URL is live and displays the WordPress job data.
+- The WordPress backend is used as a headless CMS only.
+- The public website should use Vercel, not the InfinityFree WordPress URL.
+- GraphQL is not used by the frontend. The frontend uses WordPress REST API only.
+
+2. Main URLs
+
+Public frontend:
+- https://jobposting-one.vercel.app/
+
+Example job detail page:
+- https://jobposting-one.vercel.app/jobs/frontend-developer
+
+GitHub repository:
+- https://github.com/bathanhn3/jobposting.git
+
+WordPress site:
+- https://jobposting.infinityfree.me/wp/
+
+WordPress admin:
+- https://jobposting.infinityfree.me/wp/wp-admin
+
+WordPress REST API base:
+- https://jobposting.infinityfree.me/wp/wp-json/wp/v2
+
+Jobs REST endpoint:
+- https://jobposting.infinityfree.me/wp/wp-json/wp/v2/jobs?acf_format=standard
+
+Important:
+- WordPress is installed inside /wp/.
+- Correct API base includes /wp/wp-json/.
+- Incorrect API base would be /wp-json/wp/v2 without /wp/.
+
+3. Local project
+
+Local path:
+- C:\Users\AD\Documents\Project\jobposting
+
+Local dev URL:
+- http://localhost:3000
+
+Stack:
+- Next.js 16.2.6
+- React 19.2.4
+- React DOM 19.2.4
+- TypeScript
+- Tailwind CSS 4
+- ESLint
+- App Router
+- src/ directory
+- npm package manager
+
+Useful local commands:
+- npm run dev
+- npm run lint
+- npm run build
+- npm run start
+
+Validated commands:
+- npm run lint
+- npm run build
+
+4. Git state
+
+Current branch:
+- main
+
+Remote:
+- origin -> https://github.com/bathanhn3/jobposting.git
+
+Commits:
+- 565eaf2 Connect Next.js app to WordPress REST API
+- 2ec997a Initial commit from Create Next App
+
+Current uncommitted file:
+- PROJECT_CONTEXT.txt
+
+To commit this context file:
+- git add PROJECT_CONTEXT.txt
+- git commit -m "Add project context"
+- git push
+
+5. Vercel deployment
+
+Vercel project URL:
+- https://jobposting-one.vercel.app/
+
+Vercel source:
+- GitHub repo bathanhn3/jobposting
+
+Framework preset:
+- Next.js
+
+Install command:
+- npm install
+
+Build command:
+- npm run build
+
+Output directory:
+- Leave empty
+
+Required Vercel environment variable:
+- NEXT_PUBLIC_WORDPRESS_API_URL=https://jobposting.infinityfree.me/wp/wp-json/wp/v2
+
+Where to set it:
+- Vercel project -> Settings -> Environment Variables
+
+After editing Vercel environment variables:
+- Go to Deployments
+- Open the latest deployment menu
+- Click Redeploy
+
+6. Environment variables
+
+Local env file:
+- .env.local
+
+Local env content:
+- NEXT_PUBLIC_WORDPRESS_API_URL=https://jobposting.infinityfree.me/wp/wp-json/wp/v2
+
+Notes:
+- .env.local is ignored by git through .gitignore.
+- Do not commit .env.local.
+- Vercel needs the same variable configured in the dashboard.
+- The code also has a fallback API URL, but the env variable should still be configured explicitly.
+
+7. WordPress backend setup
+
+WordPress is installed and configured on InfinityFree.
+
+Installed/active WordPress plugins:
+- Advanced Custom Fields
+- Custom Post Type UI
+- WPGraphQL
+
+Frontend integration:
+- REST API only.
+- WPGraphQL exists in WordPress but is not used by this Next.js app.
+
+Permalink setting:
+- Post name is recommended.
+- Saving permalink settings refreshes rewrite rules for CPT and REST routes.
+
+8. Custom post type
+
+Custom post type was created with Custom Post Type UI.
+
+Post type:
+- Slug: jobs
+- Plural label: Jobs
+- Singular label: Job
+
+Important REST facts:
+- API type is "jobs".
+- REST list route is /jobs.
+- Full endpoint is /wp/wp-json/wp/v2/jobs?acf_format=standard.
+
+Recommended CPT settings:
+- Public: true
+- Publicly Queryable: true
+- Show UI: true
+- Show in REST API: true
+- Has Archive: true
+- REST API base slug: jobs
+
+9. ACF field group
+
+Field group:
+- Jobs Details
+
+Location rule:
+- Show this field group if Post Type is equal to Jobs.
+
+Required ACF setting:
+- Show in REST API: Yes
+
+If ACF data returns empty:
+- Check ACF -> Field Groups -> Jobs Details -> Show in REST API: Yes
+- Open the job post again and click Update.
+
+10. ACF fields
+
+Current expected ACF fields:
+
+- company_name
+  Label: Company Name
+  Type: Text
+
+- company_logo
+  Label: Company Logo
+  Type: Image
+  Return format: Image URL
+  Current frontend note: this field exists in WordPress context but is not displayed in the current UI because the requested MVP fields did not include it.
+
+- location
+  Label: Location
+  Type: Text
+
+- job_type
+  Label: Job Type
+  Type: Select
+  Example value: full_time
+
+- salary_range
+  Label: Salary Range
+  Type: Text
+
+- experience_level
+  Label: Experience Level
+  Type: Select
+  Example value: junior
+
+- application_url
+  Label: Application URL
+  Type: URL
+
+- deadline
+  Label: Deadline
+  Type: Date Picker
+  Expected return format: Y-m-d
+  Frontend also handles YYYYMMDD just in case.
+
+- is_featured
+  Label: Featured Job
+  Type: True / False
+
+11. Sample WordPress job
+
+Title:
+- Frontend Developer
+
+Slug:
+- frontend-developer
+
+WordPress frontend URL:
+- https://jobposting.infinityfree.me/wp/jobs/frontend-developer/
+
+Vercel frontend URL:
+- https://jobposting-one.vercel.app/jobs/frontend-developer
+
+Content summary:
+- Looking for a Frontend Developer to build modern web interfaces using React and Next.js.
+- Responsibilities include responsive UI components, API integration, frontend performance, and working with product/design teams.
+- Requirements include Git workflow, basic React or Next.js experience, and HTML/CSS/JavaScript foundation.
+
+ACF values:
+- company_name: TechNova
+- company_logo: false / empty
+- location: Remote
+- job_type: full_time
+- salary_range: $1,000 - $1,500/month
+- experience_level: junior
+- application_url: https://forms.gle/example
+- deadline: empty
+- is_featured: true
+
+12. Implemented frontend files
+
+src/lib/wordpress.ts
+- Defines typed WordPress REST API data structures.
+- Exports getJobs().
+- Exports getJobBySlug(slug).
+- Reads NEXT_PUBLIC_WORDPRESS_API_URL.
+- Uses fetch against the WordPress REST API.
+- Uses cache: "no-store" so pages are server-rendered dynamically.
+- Sends Accept: application/json.
+- Sends a browser-like User-Agent.
+- Detects InfinityFree HTML/JavaScript challenge.
+- Solves InfinityFree __test cookie using node:crypto AES-128-CBC.
+- Follows the challenge redirect URL with the solved cookie.
+- Retries failed WordPress requests up to 3 times.
+- Uses a 20 second fetch timeout.
+- Throws clear errors for non-JSON responses or failed requests.
+
+src/app/page.tsx
+- Replaces the default Create Next App homepage.
+- Fetches jobs through getJobs().
+- Renders a jobs listing page.
+- Uses Tailwind CSS cards, badges, spacing, borders, and responsive grid.
+- Displays:
+  company_name
+  location
+  job_type
+  salary_range
+  experience_level
+  deadline
+  is_featured
+- Each job card links to /jobs/[slug].
+- Shows job count.
+- Shows an empty state if there are no jobs.
+- Shows a clear error box if jobs cannot load.
+
+src/app/jobs/[slug]/page.tsx
+- Adds dynamic App Router detail route.
+- Fetches job through getJobBySlug(slug).
+- Uses params as a Promise, matching the current Next.js 16 App Router type style.
+- Displays:
+  title
+  company_name
+  location
+  job_type
+  experience_level
+  salary_range
+  deadline
+  application_url
+  is_featured
+  WordPress HTML content
+- Uses notFound() if the slug does not exist.
+- Shows a clear error box if WordPress fetch fails.
+- Renders WordPress HTML with Tailwind child selectors for readable content.
+
+src/app/layout.tsx
+- Default App Router root layout.
+- Uses Geist fonts.
+- Metadata still uses the Create Next App default title/description.
+- This can be improved later for SEO.
+
+src/app/globals.css
+- Tailwind CSS import.
+- Default theme variables.
+- Light/dark CSS variables from Create Next App.
+
+13. Current UI behavior
+
+Homepage:
+- Shows "Job Board".
+- Shows "Latest Jobs".
+- Shows current opening count.
+- Shows job card for Frontend Developer.
+- Job card shows TechNova, Featured badge, Remote, full_time, junior, salary, and deadline Open.
+
+Detail page:
+- Shows Back to jobs link.
+- Shows TechNova badge.
+- Shows Featured badge.
+- Shows Frontend Developer title.
+- Shows Remote, full_time, junior badges.
+- Shows salary and deadline.
+- Shows Apply now button when application_url exists.
+- Shows job description rendered from WordPress content.
+
+14. Important hosting note: InfinityFree challenge
+
+Problem found:
+- Direct server-side fetch from Next.js to InfinityFree returned HTML instead of JSON.
+- The HTML contained a JavaScript challenge that sets a __test cookie.
+- This caused the app to show "WordPress returned non-JSON content".
+
+Fix implemented:
+- src/lib/wordpress.ts parses the challenge HTML.
+- It extracts key, IV, cipher text, and redirect URL.
+- It decrypts the cookie value using AES-128-CBC.
+- It retries the redirected REST request with Cookie: __test=<value>.
+- After that, the API returns JSON.
+
+Why this matters:
+- Browser visits may work because the browser runs the challenge script.
+- Server-side Next.js fetch does not run browser JavaScript.
+- The custom fetch layer makes the headless integration work from Vercel/server runtime.
+
+15. Known warning
+
+Next.js/Turbopack may show:
+- Next.js inferred your workspace root, but it may not be correct.
+- It detects another lockfile at C:\Users\AD\package-lock.json.
+
+This currently does not block lint, build, local dev, or Vercel deployment.
+
+Optional cleanup:
+- If C:\Users\AD\package-lock.json does not belong to another project, it can be deleted later.
+
+16. Deployment workflow
+
+Normal update flow:
+
+1. Edit code locally.
+2. Run checks:
+   npm run lint
+   npm run build
+3. Commit:
+   git add .
+   git commit -m "Describe the change"
+4. Push:
+   git push
+5. Vercel automatically deploys from GitHub.
+
+If only Vercel env changes:
+
+1. Update env in Vercel project settings.
+2. Redeploy latest deployment.
+
+17. Recommended URL strategy
+
+Use Vercel as the public website:
+- https://jobposting-one.vercel.app/
+
+Use InfinityFree/WordPress only for CMS/admin/API:
+- https://jobposting.infinityfree.me/wp/wp-admin
+- https://jobposting.infinityfree.me/wp/wp-json/wp/v2
+
+Recommended future domain structure:
+- Main website: https://yourdomain.com -> Vercel
+- CMS/API: https://cms.yourdomain.com -> WordPress, if a custom CMS domain is added later
+
+18. Future improvements
+
+Useful next steps:
+- Add site metadata in src/app/layout.tsx.
+- Display company_logo if the WordPress field has a real image URL.
+- Add loading and error route files for better App Router UX.
+- Add search/filter by job_type, location, and experience_level.
+- Add pagination if there are many jobs.
+- Format select values for display, for example full_time -> Full-time.
+- Add custom domain to Vercel.
+- Move WordPress backend to a host without challenge pages if the project becomes production-critical.
+
+19. Current checklist
+
+Completed:
+- WordPress installed under /wp/.
+- WordPress admin available.
+- CPT UI installed.
+- ACF installed.
+- WPGraphQL installed, though unused by frontend.
+- Jobs custom post type created.
+- Jobs Details ACF field group created.
+- ACF fields created.
+- ACF fields exposed in REST API.
+- Sample Frontend Developer job created.
+- REST endpoint verified.
+- Next.js local project created.
+- .env.local created.
+- src/lib/wordpress.ts created.
+- Homepage listing implemented.
+- Job detail route implemented.
+- InfinityFree challenge handling implemented.
+- Local listing page verified.
+- Local detail page verified.
+- GitHub repo connected.
+- Code pushed to GitHub.
+- Vercel deployed.
+- Vercel production URL verified.
+
+Not yet committed:
+- PROJECT_CONTEXT.txt
+
+Optional next tasks:
+- Commit PROJECT_CONTEXT.txt.
+- Improve SEO metadata.
+- Add company logo display.
+- Add filters/search.
+- Add custom domain.
