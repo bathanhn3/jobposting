@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getJobBySlug, type WordPressJob } from "@/lib/wordpress";
 
+export const dynamic = "force-dynamic";
+
 type JobPageProps = {
   params: Promise<{
     slug: string;
@@ -44,34 +46,7 @@ function formatDate(value?: string) {
 
 export default async function JobPage({ params }: JobPageProps) {
   const { slug } = await params;
-  let job: WordPressJob | undefined;
-  let errorMessage: string | undefined;
-
-  try {
-    job = await getJobBySlug(slug);
-  } catch (error) {
-    errorMessage =
-      error instanceof Error ? error.message : "Unable to load this job.";
-  }
-
-  if (errorMessage) {
-    return (
-      <main className="min-h-screen bg-zinc-50">
-        <section className="mx-auto w-full max-w-3xl px-6 py-14">
-          <Link
-            href="/"
-            className="text-sm font-medium text-zinc-600 transition hover:text-zinc-950"
-          >
-            Back to jobs
-          </Link>
-          <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
-            <h1 className="text-xl font-semibold">Unable to load job</h1>
-            <p className="mt-2 text-sm leading-6">{errorMessage}</p>
-          </div>
-        </section>
-      </main>
-    );
-  }
+  const job = await getJobBySlug(slug);
 
   if (!job) {
     notFound();
