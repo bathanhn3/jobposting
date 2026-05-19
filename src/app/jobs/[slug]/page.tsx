@@ -44,6 +44,31 @@ function formatDate(value?: string) {
   }).format(date);
 }
 
+function formatJobType(type?: string) {
+  const map: Record<string, string> = {
+    full_time: "Full-time",
+    part_time: "Part-time",
+    remote: "Remote",
+    hybrid: "Hybrid",
+    internship: "Internship",
+    freelance: "Freelance",
+  };
+
+  return type ? map[type] || type : "";
+}
+
+function formatExperience(level?: string) {
+  const map: Record<string, string> = {
+    intern: "Intern",
+    junior: "Junior",
+    middle: "Mid-level",
+    senior: "Senior",
+    manager: "Manager",
+  };
+
+  return level ? map[level] || level : "";
+}
+
 export default async function JobPage({ params }: JobPageProps) {
   const { slug } = await params;
   const job = await getJobBySlug(slug);
@@ -92,12 +117,12 @@ export default async function JobPage({ params }: JobPageProps) {
             ) : null}
             {acf.job_type ? (
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">
-                {acf.job_type}
+                {formatJobType(acf.job_type)}
               </span>
             ) : null}
             {acf.experience_level ? (
               <span className="rounded-full bg-sky-50 px-3 py-1 text-sky-700">
-                {acf.experience_level}
+                {formatExperience(acf.experience_level)}
               </span>
             ) : null}
           </div>
