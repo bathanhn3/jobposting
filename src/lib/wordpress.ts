@@ -139,7 +139,7 @@ async function fetchWordPress<T>(path: string): Promise<T> {
 }
 
 export async function getJobs(): Promise<WordPressJob[]> {
-  return fetchWordPress<WordPressJob[]>("/jobs?acf_format=standard");
+  return fetchWordPress<WordPressJob[]>("/jobs?acf_format=standard&per_page=100");
 }
 
 export async function getJobBySlug(

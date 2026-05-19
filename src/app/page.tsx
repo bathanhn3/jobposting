@@ -18,6 +18,12 @@ type Category = {
   keywords: string[];
 };
 
+type HomeProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+const JOBS_PER_PAGE = 10;
+
 const categories: Category[] = [
   {
     label: "Engineering",
@@ -111,6 +117,30 @@ function formatExperience(level?: string) {
   };
 
   return level ? map[level] || level : "Experience";
+}
+
+function categorySlug(label: string) {
+  return label.toLowerCase().replace(/\s+/g, "-");
+}
+
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] || "" : value || "";
+}
+
+function uniqueSorted(values: Array<string | undefined>) {
+  return Array.from(
+    new Set(values.map((value) => value?.trim()).filter(Boolean) as string[]),
+  ).sort((a, b) => a.localeCompare(b));
+}
+
+function pageNumber(value: string, totalPages: number) {
+  const page = Number(value);
+
+  if (!Number.isInteger(page) || page < 1) {
+    return 1;
+  }
+
+  return Math.min(page, totalPages);
 }
 
 function companyInitials(companyName?: string) {
@@ -234,8 +264,17 @@ function JobCard({ job }: { job: WordPressJob }) {
   );
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }: HomeProps) {
   const jobs = await getJobs();
+  const resolvedSearchParams = (await searchParams) ?? {};
+  const query = firstParam(resolvedSearchParams.q).trim();
+  const selectedJobType = firstParam(resolvedSearchParams.job_type);
+  const selectedLocation = firstParam(resolvedSearchParams.location);
+  const selectedExperience = firstParam(resolvedSearchParams.experience);
+  const selectedCategory = firstParam(resolvedSearchParams.category);
+  const activeCategory = categories.find(
+    (category) => categorySlug(category.label) === selectedCategory,
+  );
   const companies = getCompanies(jobs);
   const featuredJobs = [...jobs].sort((a, b) => {
     return (
@@ -243,6 +282,73 @@ export default async function Home() {
       Number(asFeatured(a.acf?.is_featured))
     );
   });
+  const filteredJobs = featuredJobs.filter((job) => {
+    const acf = job.acf ?? {};
+    const searchText = jobSearchText(job);
+    const matchesQuery = query
+      ? searchText.includes(query.toLowerCase())
+      : true;
+    const matchesJobType = selectedJobType
+      ? acf.job_type === selectedJobType
+      : true;
+    const matchesLocation = selectedLocation
+      ? acf.location === selectedLocation
+      : true;
+    const matchesExperience = selectedExperience
+      ? acf.experience_level === selectedExperience
+      : true;
+    const matchesCategory = activeCategory
+      ? activeCategory.keywords.some((keyword) => searchText.includes(keyword))
+      : true;
+
+    return (
+      matchesQuery &&
+      matchesJobType &&
+      matchesLocation &&
+      matchesExperience &&
+      matchesCategory
+    );
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / JOBS_PER_PAGE));
+  const currentPage = pageNumber(firstParam(resolvedSearchParams.page), totalPages);
+  const pageStart = (currentPage - 1) * JOBS_PER_PAGE;
+  const pageJobs = filteredJobs.slice(pageStart, pageStart + JOBS_PER_PAGE);
+  const jobTypeOptions = uniqueSorted(jobs.map((job) => job.acf?.job_type));
+  const locationOptions = uniqueSorted(jobs.map((job) => job.acf?.location));
+  const experienceOptions = uniqueSorted(
+    jobs.map((job) => job.acf?.experience_level),
+  );
+  const hasActiveFilters =
+    query ||
+    selectedJobType ||
+    selectedLocation ||
+    selectedExperience ||
+    selectedCategory;
+  const jobsHref = (updates: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams();
+    const next = {
+      q: query,
+      job_type: selectedJobType,
+      location: selectedLocation,
+      experience: selectedExperience,
+      category: selectedCategory,
+      page: String(currentPage),
+      ...updates,
+    };
+
+    Object.entries(next).forEach(([key, value]) => {
+      if (
+        value !== undefined &&
+        String(value).trim() !== "" &&
+        String(value) !== "1"
+      ) {
+        params.set(key, String(value));
+      }
+    });
+
+    const queryString = params.toString();
+    return queryString ? `/?${queryString}#jobs` : "/#jobs";
+  };
   const newJobsThisWeek = getNewJobsThisWeek(jobs);
 
   return (
@@ -274,8 +380,25 @@ export default async function Home() {
                 name="q"
                 type="search"
                 placeholder="Job title, keyword..."
+                defaultValue={query}
                 className="h-12 w-full rounded-lg border border-zinc-300 bg-white pl-11 pr-4 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-500 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
+              {selectedJobType ? (
+                <input type="hidden" name="job_type" value={selectedJobType} />
+              ) : null}
+              {selectedLocation ? (
+                <input type="hidden" name="location" value={selectedLocation} />
+              ) : null}
+              {selectedExperience ? (
+                <input
+                  type="hidden"
+                  name="experience"
+                  value={selectedExperience}
+                />
+              ) : null}
+              {selectedCategory ? (
+                <input type="hidden" name="category" value={selectedCategory} />
+              ) : null}
             </label>
             <button
               type="submit"
@@ -314,12 +437,12 @@ export default async function Home() {
             <h2 className="text-lg font-semibold text-zinc-950">
               Browse by category
             </h2>
-            <a
-              href="#jobs"
+            <Link
+              href="/#jobs"
               className="text-sm font-semibold text-blue-700 transition hover:text-blue-900"
             >
               View all
-            </a>
+            </Link>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 min-[560px]:grid-cols-5">
@@ -327,10 +450,14 @@ export default async function Home() {
               const count = countCategoryJobs(jobs, { label, Icon, keywords });
 
               return (
-                <a
+                <Link
                   key={label}
-                  href="#jobs"
-                  className="rounded-lg border border-zinc-200 bg-white p-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md"
+                  href={jobsHref({ category: categorySlug(label), page: 1 })}
+                  className={`rounded-lg border bg-white p-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md ${
+                    selectedCategory === categorySlug(label)
+                      ? "border-blue-600 ring-1 ring-blue-600"
+                      : "border-zinc-200"
+                  }`}
                 >
                   <Icon
                     aria-hidden="true"
@@ -344,7 +471,7 @@ export default async function Home() {
                   <p className="mt-1 text-xs text-zinc-600">
                     {pluralize(count, "job")}
                   </p>
-                </a>
+                </Link>
               );
             })}
           </div>
@@ -357,65 +484,141 @@ export default async function Home() {
             <h2 className="text-lg font-semibold text-zinc-950">
               Featured jobs
             </h2>
-            <a
-              href="#jobs"
+            <Link
+              href="/#jobs"
               className="text-sm font-semibold text-blue-700 transition hover:text-blue-900"
             >
               View all jobs
-            </a>
+            </Link>
           </div>
 
           <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex flex-wrap gap-2">
-              <select className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none">
-                <option>Job type</option>
+            <form action="/#jobs" className="flex flex-wrap gap-2">
+              {query ? <input type="hidden" name="q" value={query} /> : null}
+              {selectedCategory ? (
+                <input type="hidden" name="category" value={selectedCategory} />
+              ) : null}
+              <select
+                name="job_type"
+                defaultValue={selectedJobType}
+                className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none"
+              >
+                <option value="">Job type</option>
+                {jobTypeOptions.map((type) => (
+                  <option key={type} value={type}>
+                    {formatJobType(type)}
+                  </option>
+                ))}
               </select>
-              <select className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none">
-                <option>Location</option>
+              <select
+                name="location"
+                defaultValue={selectedLocation}
+                className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none"
+              >
+                <option value="">Location</option>
+                {locationOptions.map((location) => (
+                  <option key={location} value={location}>
+                    {location}
+                  </option>
+                ))}
               </select>
-              <select className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none">
-                <option>Experience</option>
+              <select
+                name="experience"
+                defaultValue={selectedExperience}
+                className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none"
+              >
+                <option value="">Experience</option>
+                {experienceOptions.map((experience) => (
+                  <option key={experience} value={experience}>
+                    {formatExperience(experience)}
+                  </option>
+                ))}
               </select>
-            </div>
+              <button
+                type="submit"
+                className="h-9 rounded-lg border border-blue-600 bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Apply
+              </button>
+              {hasActiveFilters ? (
+                <Link
+                  href="/#jobs"
+                  className="flex h-9 items-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-700 transition hover:border-zinc-400"
+                >
+                  Clear
+                </Link>
+              ) : null}
+            </form>
             <p className="text-sm text-zinc-600">
-              {pluralize(jobs.length, "result")}
+              {pluralize(filteredJobs.length, "result")}
             </p>
           </div>
 
-          {featuredJobs.length > 0 ? (
+          {pageJobs.length > 0 ? (
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              {featuredJobs.map((job) => (
+              {pageJobs.map((job) => (
                 <JobCard key={job.id} job={job} />
               ))}
             </div>
           ) : (
             <div className="mt-4 rounded-lg border border-dashed border-zinc-300 bg-white p-10 text-center text-zinc-600">
-              No jobs are available right now.
+              No jobs match the selected filters.
             </div>
           )}
 
-          <div className="mt-5 flex justify-center gap-2">
-            <button
-              type="button"
-              disabled
-              className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-400"
+          {totalPages > 1 ? (
+            <nav
+              aria-label="Jobs pagination"
+              className="mt-5 flex justify-center gap-2"
             >
-              &lt;
-            </button>
-            <button
-              type="button"
-              className="flex size-9 items-center justify-center rounded-lg border border-blue-600 bg-blue-50 text-sm font-semibold text-blue-700"
-            >
-              1
-            </button>
-            <button
-              type="button"
-              disabled
-              className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-400"
-            >
-              &gt;
-            </button>
-          </div>
+              {currentPage > 1 ? (
+                <Link
+                  href={jobsHref({ page: currentPage - 1 })}
+                  className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-700 transition hover:border-blue-600 hover:text-blue-700"
+                >
+                  &lt;
+                </Link>
+              ) : (
+                <span className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-400">
+                  &lt;
+                </span>
+              )}
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (page) =>
+                  page === currentPage ? (
+                    <span
+                      key={page}
+                      aria-current="page"
+                      className="flex size-9 items-center justify-center rounded-lg border border-blue-600 bg-blue-50 text-sm font-semibold text-blue-700"
+                    >
+                      {page}
+                    </span>
+                  ) : (
+                    <Link
+                      key={page}
+                      href={jobsHref({ page })}
+                      className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-700 transition hover:border-blue-600 hover:text-blue-700"
+                    >
+                      {page}
+                    </Link>
+                  ),
+              )}
+
+              {currentPage < totalPages ? (
+                <Link
+                  href={jobsHref({ page: currentPage + 1 })}
+                  className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-700 transition hover:border-blue-600 hover:text-blue-700"
+                >
+                  &gt;
+                </Link>
+              ) : (
+                <span className="flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm text-zinc-400">
+                  &gt;
+                </span>
+              )}
+            </nav>
+          ) : null}
         </div>
       </section>
 
